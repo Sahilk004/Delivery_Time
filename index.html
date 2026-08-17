@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delivery Time Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+ 
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">DT</div>
+      <div>
+        <div class="brand-name">Delivery Time Predictor</div>
+        <div class="brand-sub">ML model &middot; XGBoost regression</div>
+      </div>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Not checked</span>
+    </div>
+  </div>
+ 
+  <h1 class="title">Estimate a <span class="accent-word">delivery time</span></h1>
+  <p class="subtitle">Enter the order, route, weather, and delivery-person details. The model estimates delivery time from historical order data — not a guaranteed ETA.</p>
+ 
+  <div class="grid">
+ 
+    <div class="panel">
+      <form id="predictForm">
+ 
+        <fieldset>
+          <legend><span class="step-badge">01</span> Order</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="order_type">Order type</label>
+              <select id="order_type" required>
+                <option value="Snack">Snack</option>
+                <option value="Meal">Meal</option>
+                <option value="Drinks">Drinks</option>
+                <option value="Buffet">Buffet</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vehicle_type">Vehicle type</label>
+              <select id="vehicle_type" required>
+                <option value="motorcycle">Motorcycle</option>
+                <option value="scooter">Scooter</option>
+                <option value="electric scooter">Electric scooter</option>
+                <option value="bicycle">Bicycle</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+ 
+        <fieldset>
+          <legend><span class="step-badge">02</span> Route</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="distance_km">Distance (km)</label>
+              <input id="distance_km" type="number" step="0.01" min="0" value="5.2" required>
+              <span class="field-hint" id="distanceHint">Auto-calculated from coordinates</span>
+            </div>
+            <div class="field">
+              <label for="traffic_level">Traffic level</label>
+              <select id="traffic_level" required>
+                <option value="Very Low">Very low</option>
+                <option value="Low">Low</option>
+                <option value="Moderate" selected>Moderate</option>
+                <option value="High">High</option>
+                <option value="Very High">Very high</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="restaurant_latitude">Restaurant latitude</label>
+              <input id="restaurant_latitude" type="number" step="0.0001" value="28.6139" required>
+            </div>
+            <div class="field">
+              <label for="restaurant_longitude">Restaurant longitude</label>
+              <input id="restaurant_longitude" type="number" step="0.0001" value="77.2090" required>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="delivery_location_latitude">Delivery latitude</label>
+              <input id="delivery_location_latitude" type="number" step="0.0001" value="28.6500" required>
+            </div>
+            <div class="field">
+              <label for="delivery_location_longitude">Delivery longitude</label>
+              <input id="delivery_location_longitude" type="number" step="0.0001" value="77.2300" required>
+            </div>
+          </div>
+        </fieldset>
+ 
+        <fieldset>
+          <legend><span class="step-badge">03</span> Weather</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="temperature">Temperature (&deg;C)</label>
+              <input id="temperature" type="number" step="0.1" value="24" required>
+            </div>
+            <div class="field">
+              <label for="humidity">Humidity (%)</label>
+              <input id="humidity" type="number" step="0.1" value="55" required>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="precipitation">Precipitation (mm)</label>
+              <input id="precipitation" type="number" step="0.01" min="0" value="0" required>
+            </div>
+            <div class="field">
+              <label for="weather_description">Conditions</label>
+              <select id="weather_description" required>
+                <option value="clear sky">Clear sky</option>
+                <option value="few clouds">Few clouds</option>
+                <option value="scattered clouds">Scattered clouds</option>
+                <option value="broken clouds">Broken clouds</option>
+                <option value="overcast clouds">Overcast clouds</option>
+                <option value="haze">Haze</option>
+                <option value="mist">Mist</option>
+                <option value="fog">Fog</option>
+                <option value="smoke">Smoke</option>
+                <option value="light rain">Light rain</option>
+                <option value="moderate rain">Moderate rain</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+ 
+        <fieldset>
+          <legend><span class="step-badge">04</span> Delivery person</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="delivery_person_age">Age</label>
+              <input id="delivery_person_age" type="number" min="18" max="70" value="29" required>
+            </div>
+            <div class="field">
+              <label for="delivery_person_ratings">Rating (1&ndash;5)</label>
+              <input id="delivery_person_ratings" type="number" step="0.1" min="1" max="5" value="4.6" required>
+            </div>
+          </div>
+        </fieldset>
+ 
+        <button type="submit" class="submit" id="submitBtn">Predict delivery time</button>
+        <p class="error-msg" id="errorMsg"></p>
+      </form>
+    </div>
+ 
+    <div class="result-dark">
+      <div class="result-dark-inner">
+        <p class="result-eyebrow">Predicted delivery time</p>
+ 
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 220 130">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2c4bff"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+              </linearGradient>
+            </defs>
+            <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="10" stroke-linecap="round" pathLength="100"/>
+            <path id="gaugeFill" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="url(#gaugeGrad)" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+          </svg>
+          <p class="gauge-state" id="gaugeState">Fill in the form and submit to generate an estimate.</p>
+        </div>
+ 
+        <div class="figure-wrap">
+          <span class="num" id="figureNum">&mdash;</span><span class="unit" id="figureUnit"></span>
+        </div>
+ 
+        <div class="result-detail" id="resultDetail"></div>
+      </div>
+    </div>
+ 
+  </div>
+ 
+  <div class="disclaimer-box">
+    <strong>Model note:</strong> trained on historical delivery data with very few rainy-day examples (&lt;0.1% of the training set). Predictions for non-zero precipitation carry lower confidence and are flagged above when applicable.
+  </div>
+ 
+</div>
+
+
+
+</body>
+<script src="script.js"></script>
+</html>
